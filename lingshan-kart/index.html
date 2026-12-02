@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>灵山飞驰</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0d1416; overflow: hidden; }
+  #unity-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; background: #0d1416; outline: none; }
+  #loader { position: fixed; inset: 0; z-index: 10; background: #0d1416 url("loading.jpg") center / cover no-repeat;
+    display: flex; flex-direction: column; justify-content: flex-end; align-items: center; transition: opacity .6s ease;
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; color: #f6efdc; }
+  #loader::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8,14,16,.05) 40%, rgba(8,14,16,.78) 100%); }
+  #loader.done { opacity: 0; pointer-events: none; }
+  .box { position: relative; width: min(560px, 86vw); padding-bottom: 7vh; text-align: center; }
+  .logo { width: min(440px, 76vw); height: auto; filter: drop-shadow(0 4px 14px rgba(0,0,0,.45)); }
+  .bar { margin: 18px auto 0; height: 6px; border-radius: 3px; background: rgba(255,255,255,.18); overflow: hidden; }
+  .fill { height: 100%; width: 0%; border-radius: 3px; background: linear-gradient(90deg, #3fae8c, #9fe7cf 60%, #f3d27a); transition: width .2s ease; }
+  .keys { margin-top: 14px; font-size: 14px; line-height: 1.6; color: rgba(246,239,220,.86); letter-spacing: .04em; }
+  #err { margin-top: 12px; font-size: 13px; color: #ff9a88; display: none; }
+  @media (max-width: 600px) { .keys { font-size: 12px; } }
+</style>
+</head>
+<body>
+<canvas id="unity-canvas" tabindex="-1"></canvas>
+<div id="loader">
+  <div class="box">
+    <img class="logo" src="logo.png" alt="灵山飞驰">
+    <div class="bar"><div class="fill" id="fill"></div></div>
+    <div class="keys">↑ 加速 · ↓ 刹车 / 漂移 · ← → 转向 · 空格 御风</div>
+    <div id="err"></div>
+  </div>
+</div>
+<script>
+  var canvas = document.getElementById("unity-canvas");
+  var fill = document.getElementById("fill");
+  var loader = document.getElementById("loader");
+  var config = {
+    dataUrl: "Build/lingshan.data.unityweb",
+    frameworkUrl: "Build/lingshan.framework.js.unityweb",
+    codeUrl: "Build/lingshan.wasm.unityweb",
+    streamingAssetsUrl: "StreamingAssets",
+    companyName: "ColorC",
+    productName: "灵山飞驰",
+    productVersion: "5.0.1",
+    devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
+    showBanner: function (msg, type) { if (type === "error") { var e = document.getElementById("err"); e.style.display = "block"; e.textContent = msg; } }
+  };
+  function sizeCanvas() {
+    var dpr = config.devicePixelRatio;
+    canvas.width = Math.round(window.innerWidth * dpr);
+    canvas.height = Math.round(window.innerHeight * dpr);
+  }
+  sizeCanvas();
+  window.addEventListener("resize", sizeCanvas);
+  canvas.addEventListener("pointerdown", function () { canvas.focus(); });
+  window.addEventListener("keydown", function (e) { if ([32, 37, 38, 39, 40].indexOf(e.keyCode) >= 0) e.preventDefault(); });
+  var script = document.createElement("script");
+  script.src = "Build/lingshan.loader.js";
+  script.onload = function () {
+    createUnityInstance(canvas, config, function (p) { fill.style.width = (p * 100).toFixed(1) + "%"; })
+      .then(function (instance) {
+        window.unityInstance = instance;
+        fill.style.width = "100%";
+        setTimeout(function () { loader.classList.add("done"); canvas.focus(); }, 300);
+        setTimeout(function () { loader.style.display = "none"; }, 1100);
+      })
+      .catch(function (message) { var e = document.getElementById("err"); e.style.display = "block"; e.textContent = message; });
+  };
+  document.body.appendChild(script);
+</script>
+</body>
+</html>
